@@ -8,6 +8,7 @@ import { adminRoute } from "./routes/admin";
 import { couponRoute } from "./routes/coupon";
 import { userRoute } from "./routes/user";
 import { newsletterRoute } from "./routes/newsletter";
+import { uploadRoute } from "./routes/upload";
 import { db } from "./database";
 import * as schema from "./database/schema";
 import { eq } from "drizzle-orm";
@@ -24,6 +25,7 @@ const app = new Hono()
   .route("/coupon", couponRoute)
   .route("/user", userRoute)
   .route("/newsletter", newsletterRoute)
+  .route("/upload", uploadRoute)
   // Seed endpoint (dev only)
   .post("/seed", async (c) => {
     // Seed categories

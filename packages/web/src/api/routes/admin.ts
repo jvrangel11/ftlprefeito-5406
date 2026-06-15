@@ -44,7 +44,11 @@ export const adminRoute = new Hono()
     const pageNum = parseInt(page ?? "1");
     const limitNum = parseInt(limit ?? "20");
     const offset = (pageNum - 1) * limitNum;
-    const where = search ? like(schema.products.name, `%${search}%`) : undefined;
+    const { showAll } = c.req.query();
+    const baseCondition = showAll === "1" ? undefined : eq(schema.products.isActive, true);
+    const where = search
+      ? (baseCondition ? and(baseCondition, like(schema.products.name, `%${search}%`)) : like(schema.products.name, `%${search}%`))
+      : baseCondition;
     const [products, countResult] = await Promise.all([
       db.select().from(schema.products).where(where).orderBy(desc(schema.products.createdAt)).limit(limitNum).offset(offset),
       db.select({ count: sql<number>`count(*)` }).from(schema.products).where(where),
@@ -58,26 +62,34 @@ export const adminRoute = new Hono()
   .post("/products", async (c) => {
     const body = await c.req.json();
     const pixPrice = body.pixPrice ?? body.price * 0.95;
+    const toJson = (v: any) => typeof v === "string" ? v : JSON.stringify(v ?? []);
+    const sizesArr = typeof body.sizes === "string" ? JSON.parse(body.sizes || "[]") : (body.sizes ?? []);
+    const { id: _id, createdAt: _ca, updatedAt: _ua, soldCount: _sc, viewCount: _vc, ...rest } = body;
+    void _id; void _ca; void _ua; void _sc; void _vc;
     const [product] = await db.insert(schema.products).values({
-      ...body,
+      ...rest,
       pixPrice,
-      images: JSON.stringify(body.images ?? []),
-      sizes: JSON.stringify(body.sizes ?? []),
-      tags: JSON.stringify(body.tags ?? []),
-      totalStock: (body.sizes ?? []).reduce((acc: number, s: any) => acc + (s.stock || 0), 0),
+      images: toJson(body.images),
+      sizes: toJson(body.sizes),
+      tags: toJson(body.tags),
+      totalStock: sizesArr.reduce((acc: number, s: any) => acc + (Number(s.stock) || 0), 0),
     }).returning();
     return c.json({ product }, 201);
   })
   .put("/products/:id", async (c) => {
     const id = parseInt(c.req.param("id"));
     const body = await c.req.json();
-    const updateData: any = { ...body, updatedAt: new Date() };
-    if (body.images) updateData.images = JSON.stringify(body.images);
-    if (body.sizes) {
-      updateData.sizes = JSON.stringify(body.sizes);
-      updateData.totalStock = body.sizes.reduce((acc: number, s: any) => acc + (s.stock || 0), 0);
+    const toJson = (v: any) => typeof v === "string" ? v : JSON.stringify(v);
+    const { id: _id, createdAt: _ca, soldCount: _sc, viewCount: _vc, ...rest } = body;
+    void _id; void _ca; void _sc; void _vc;
+    const updateData: any = { ...rest, updatedAt: new Date() };
+    if (body.images !== undefined) updateData.images = toJson(body.images);
+    if (body.sizes !== undefined) {
+      updateData.sizes = toJson(body.sizes);
+      const sizesArr = typeof body.sizes === "string" ? JSON.parse(body.sizes || "[]") : (body.sizes ?? []);
+      updateData.totalStock = sizesArr.reduce((acc: number, s: any) => acc + (Number(s.stock) || 0), 0);
     }
-    if (body.tags) updateData.tags = JSON.stringify(body.tags);
+    if (body.tags !== undefined) updateData.tags = toJson(body.tags);
     const [product] = await db.update(schema.products).set(updateData).where(eq(schema.products.id, id)).returning();
     return c.json({ product }, 200);
   })

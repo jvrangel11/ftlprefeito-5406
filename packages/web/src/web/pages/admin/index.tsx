@@ -185,57 +185,102 @@ export default function AdminDashboard() {
   const deleteProduct = async (id: number) => {
     if (!confirm("Desativar produto?")) return;
     setActionLoading(String(id));
-    await apiFetch.delete(`/api/admin/products/${id}`);
-    setProducts(p => p.filter(x => x.id !== id));
-    setActionLoading(null);
+    try {
+      const res = await apiFetch.delete(`/api/admin/products/${id}`);
+      if (res.ok) {
+        setProducts(p => p.filter(x => x.id !== id));
+      } else {
+        const err = await res.json().catch(() => ({ message: res.statusText }));
+        alert(`Erro ao desativar: ${(err as any).message ?? res.status}`);
+      }
+    } catch (e: any) {
+      alert(`Erro: ${e?.message ?? e}`);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const saveProduct = async () => {
     if (!editingProduct) return;
     setActionLoading("product-save");
+    try {
+      // Build images array — always use images state (array of real URLs), never _imagesText
+      const images: string[] = getProductImages(editingProduct.images || "[]")
+        .filter(u => u.startsWith("http") || u.startsWith("/"));
 
-    const images = editingProduct._imagesText
-      ? editingProduct._imagesText.split(",").map((s: string) => s.trim()).filter(Boolean)
-      : getProductImages(editingProduct.images || "[]");
+      // Build sizes array
+      const sizesArr: Array<{ size: string; stock: number }> = Array.isArray(editingProduct.sizes)
+        ? (editingProduct.sizes as Array<{ size: string; stock: number }>)
+        : (() => { try { return JSON.parse(editingProduct.sizes as string || "[]"); } catch { return []; } })();
+      const totalStock = sizesArr.reduce((sum, s) => sum + (Number(s.stock) || 0), 0);
 
-    // compute totalStock from sizes array
-    const sizesArr: Array<{ size: string; stock: number }> = Array.isArray(editingProduct.sizes)
-      ? editingProduct.sizes as Array<{ size: string; stock: number }>
-      : (() => { try { return JSON.parse(editingProduct.sizes as string || "[]"); } catch { return []; } })();
-    const totalStock = sizesArr.reduce((sum, s) => sum + (Number(s.stock) || 0), 0);
+      // Build tags array
+      const tagsArr: string[] = Array.isArray(editingProduct.tags)
+        ? (editingProduct.tags as string[])
+        : (() => { try { return JSON.parse(editingProduct.tags as string || "[]"); } catch { return []; } })();
 
-    const { _imagesText: _r1, _uploadingImages: _r2, ...rest } = editingProduct;
-    void _r1; void _r2;
-    const payload = {
-      ...rest,
-      images: JSON.stringify(images),
-      sizes: JSON.stringify(sizesArr),
-      totalStock,
-    };
+      // Strip frontend-only and auto fields; send clean payload with plain arrays
+      const { _imagesText, _uploadingImages, id, createdAt, updatedAt, soldCount, viewCount, ...rest } = editingProduct as any;
+      void _imagesText; void _uploadingImages;
 
-    if (editingProduct.id) {
-      await apiFetch.put(`/api/admin/products/${editingProduct.id}`, payload);
-    } else {
-      await apiFetch.post("/api/admin/products", payload);
+      const payload = {
+        ...rest,
+        images,      // plain array — backend does JSON.stringify
+        sizes: sizesArr,
+        tags: tagsArr,
+        totalStock,
+        pixPrice: rest.pixPrice ?? (rest.price ? rest.price * 0.95 : undefined),
+      };
+
+      let res: Response;
+      if (editingProduct.id) {
+        res = await apiFetch.put(`/api/admin/products/${editingProduct.id}`, payload);
+      } else {
+        res = await apiFetch.post("/api/admin/products", payload);
+      }
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: res.statusText }));
+        alert(`Erro ao salvar: ${(err as any).message ?? res.status}`);
+        setActionLoading(null);
+        return;
+      }
+
+      await fetchData();
+      setProductModal(false);
+      setEditingProduct(null);
+    } catch (e: any) {
+      alert(`Erro inesperado: ${e?.message ?? e}`);
+    } finally {
+      setActionLoading(null);
     }
-    await fetchData();
-    setProductModal(false);
-    setEditingProduct(null);
-    setActionLoading(null);
   };
 
   const saveCoupon = async () => {
     if (!editingCoupon) return;
     setActionLoading("coupon-save");
-    if (editingCoupon.id) {
-      await apiFetch.put(`/api/admin/coupons/${editingCoupon.id}`, editingCoupon);
-    } else {
-      await apiFetch.post("/api/admin/coupons", editingCoupon);
+    try {
+      const { id, createdAt, updatedAt, usedCount, ...rest } = editingCoupon as any;
+      void createdAt; void updatedAt; void usedCount;
+      let res: Response;
+      if (editingCoupon.id) {
+        res = await apiFetch.put(`/api/admin/coupons/${editingCoupon.id}`, rest);
+      } else {
+        res = await apiFetch.post("/api/admin/coupons", rest);
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: res.statusText }));
+        alert(`Erro ao salvar cupom: ${(err as any).message ?? res.status}`);
+        return;
+      }
+      await fetchData();
+      setCouponModal(false);
+      setEditingCoupon(null);
+    } catch (e: any) {
+      alert(`Erro inesperado: ${e?.message ?? e}`);
+    } finally {
+      setActionLoading(null);
     }
-    await fetchData();
-    setCouponModal(false);
-    setEditingCoupon(null);
-    setActionLoading(null);
   };
 
   const deleteCoupon = async (id: number) => {
@@ -785,12 +830,25 @@ export default function AdminDashboard() {
                     setEditingProduct(p => ({ ...p, _uploadingImages: true }));
                     const newUrls: string[] = [];
                     for (const file of files) {
-                      const b64 = await new Promise<string>(res => {
-                        const reader = new FileReader();
-                        reader.onload = () => res(reader.result as string);
-                        reader.readAsDataURL(file);
-                      });
-                      newUrls.push(b64);
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const token = localStorage.getItem("ftl_bearer_token") ?? "";
+                        const res = await fetch("/api/upload/image", {
+                          method: "POST",
+                          headers: token ? { Authorization: `Bearer ${token}` } : {},
+                          body: fd,
+                        });
+                        if (res.ok) {
+                          const { url } = await res.json() as { url: string };
+                          newUrls.push(url);
+                        } else {
+                          const err = await res.json().catch(() => ({ message: res.statusText }));
+                          alert(`Erro ao enviar ${file.name}: ${(err as any).message}`);
+                        }
+                      } catch (err: any) {
+                        alert(`Erro ao enviar ${file.name}: ${err?.message}`);
+                      }
                     }
                     setEditingProduct(p => {
                       const existing = getProductImages(p?.images || "[]");
@@ -801,7 +859,7 @@ export default function AdminDashboard() {
                   }}
                   className="w-full text-sm text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#D4AF37] file:text-black hover:file:bg-yellow-500 cursor-pointer"
                 />
-                {editingProduct._uploadingImages && <p className="text-xs text-[#D4AF37] mt-1">Carregando imagens...</p>}
+                {editingProduct._uploadingImages && <p className="text-xs text-[#D4AF37] mt-1">Enviando para servidor...</p>}
                 <p className="text-xs text-gray-500 mt-1">Ou cole URLs (separadas por vírgula):</p>
                 <textarea
                   rows={1}

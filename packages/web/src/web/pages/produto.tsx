@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ShoppingBag, Heart, Share2, Shield, Truck, RotateCcw, ChevronLeft, ChevronRight, Star, ZoomIn } from "lucide-react";
 import { api } from "../lib/api";
@@ -273,15 +273,23 @@ export default function ProdutoPage() {
             {/* Guarantees */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { icon: Shield, label: "Produto", sub: "Garantido" },
-                { icon: Truck, label: "Entrega", sub: "Rápida" },
-                { icon: RotateCcw, label: "Troca", sub: "30 dias" },
+                { icon: Shield, label: "Produto", sub: "Garantido", href: null },
+                { icon: Truck, label: "Entrega", sub: "Rápida", href: null },
+                { icon: RotateCcw, label: "Troca", sub: "7 dias", href: "/trocas" },
               ].map(g => (
-                <div key={g.label} className="flex flex-col items-center gap-1.5 p-3 bg-[#0d3525] rounded-xl border border-[#1a4a32] text-center">
-                  <g.icon size={20} className="text-[#D4AF37]" />
-                  <p className="text-white text-xs font-bold">{g.label}</p>
-                  <p className="text-[#8a9e92] text-xs">{g.sub}</p>
-                </div>
+                g.href ? (
+                  <Link key={g.label} to={g.href} className="flex flex-col items-center gap-1.5 p-3 bg-[#0d3525] rounded-xl border border-[#1a4a32] text-center hover:border-[#D4AF37]/40 transition-all">
+                    <g.icon size={20} className="text-[#D4AF37]" />
+                    <p className="text-white text-xs font-bold">{g.label}</p>
+                    <p className="text-[#8a9e92] text-xs">{g.sub}</p>
+                  </Link>
+                ) : (
+                  <div key={g.label} className="flex flex-col items-center gap-1.5 p-3 bg-[#0d3525] rounded-xl border border-[#1a4a32] text-center">
+                    <g.icon size={20} className="text-[#D4AF37]" />
+                    <p className="text-white text-xs font-bold">{g.label}</p>
+                    <p className="text-[#8a9e92] text-xs">{g.sub}</p>
+                  </div>
+                )
               ))}
             </div>
           </div>
@@ -312,6 +320,109 @@ export default function ProdutoPage() {
             </div>
           </div>
         )}
+
+        {/* Tabela de Medidas */}
+        <div className="mt-16">
+          <h2 className="font-[Montserrat] font-black text-2xl text-white mb-2">Guia de Medidas</h2>
+          <p className="text-[#8a9e92] text-sm mb-8">Medidas em centímetros (cm). Em caso de dúvida sobre o tamanho que deve escolher, meça uma camisa que fique bem em você, confira as medidas e escolha o tamanho mais próximo.</p>
+
+          {/* Tabela por Marca */}
+          <h3 className="font-[Montserrat] font-bold text-lg text-[#D4AF37] uppercase tracking-widest mb-4">Tabela de Medidas por Marca</h3>
+          <div className="space-y-6">
+            {[
+              {
+                brand: "Nike",
+                rows: [
+                  { label: "Largura (cm)", p: "48-50", m: "50-52", g: "53-54", gg: "54-56", xxl: "56-58" },
+                  { label: "Altura (cm)",  p: "68-70", m: "70-73", g: "73-76", gg: "76-79", xxl: "79-81" },
+                ],
+              },
+              {
+                brand: "Adidas",
+                rows: [
+                  { label: "Largura (cm)", p: "50-52", m: "52-54", g: "54-56", gg: "56-58", xxl: "58-60" },
+                  { label: "Altura (cm)",  p: "66-68", m: "68-71", g: "71-74", gg: "74-76", xxl: "76-79" },
+                ],
+              },
+              {
+                brand: "Puma",
+                rows: [
+                  { label: "Largura (cm)", p: "50-52", m: "52-54", g: "54-56", gg: "56-58", xxl: "58-60" },
+                  { label: "Altura (cm)",  p: "67-69", m: "69-72", g: "73-76", gg: "74-76", xxl: "76-79" },
+                ],
+              },
+              {
+                brand: "Umbro",
+                rows: [
+                  { label: "Largura (cm)", p: "46-48", m: "48-50", g: "50-52", gg: "52-54", xxl: "54-56" },
+                  { label: "Altura (cm)",  p: "65-68", m: "69-71", g: "73-75", gg: "75-77", xxl: "77-79" },
+                ],
+              },
+            ].map(({ brand, rows }) => (
+              <div key={brand} className="overflow-x-auto rounded-xl border border-[#1a4a32]">
+                <table className="w-full text-sm text-center">
+                  <thead>
+                    <tr className="bg-[#0B2F21]">
+                      <th className="px-4 py-3 text-left text-[#D4AF37] font-[Montserrat] font-black text-base uppercase tracking-widest w-36">{brand}</th>
+                      {["P (S)", "M (M)", "G (L)", "GG (XL)", "XXL"].map(h => (
+                        <th key={h} className="px-4 py-3 text-[#D4AF37] font-bold uppercase tracking-wider text-xs">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, i) => (
+                      <tr key={row.label} className={`border-t border-[#1a4a32] ${i % 2 === 0 ? "bg-[#0d3525]/40" : ""}`}>
+                        <td className="px-4 py-3 text-left text-[#8a9e92] font-semibold uppercase text-xs tracking-wide">{row.label}</td>
+                        <td className="px-4 py-3 text-white font-bold">{row.p}</td>
+                        <td className="px-4 py-3 text-white font-bold">{row.m}</td>
+                        <td className="px-4 py-3 text-white font-bold">{row.g}</td>
+                        <td className="px-4 py-3 text-white font-bold">{row.gg}</td>
+                        <td className="px-4 py-3 text-white font-bold">{row.xxl}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+
+          {/* Tabela Versão Jogador */}
+          <h3 className="font-[Montserrat] font-bold text-lg text-[#D4AF37] uppercase tracking-widest mt-10 mb-4">Versão Jogador</h3>
+          <div className="overflow-x-auto rounded-xl border border-[#1a4a32]">
+            <table className="w-full text-sm text-center">
+              <thead>
+                <tr className="bg-[#0B2F21] text-[#D4AF37] font-bold uppercase tracking-wider text-xs">
+                  <th className="px-4 py-3 text-left">Tamanho</th>
+                  <th className="px-4 py-3">Comprimento (cm)</th>
+                  <th className="px-4 py-3">Largura (cm)</th>
+                  <th className="px-4 py-3">Altura (cm)</th>
+                  <th className="px-4 py-3">Peso (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  { size: "P",   comp: "69-69", larg: "49-51", alt: "162-170", peso: "50-62" },
+                  { size: "M",   comp: "69-71", larg: "51-53", alt: "170-176", peso: "62-78" },
+                  { size: "G",   comp: "71-73", larg: "53-55", alt: "176-182", peso: "78-83" },
+                  { size: "GG",  comp: "73-75", larg: "55-57", alt: "182-190", peso: "83-90" },
+                  { size: "XXL", comp: "75-77", larg: "57-59", alt: "190-195", peso: "90-97" },
+                ].map((row, i) => (
+                  <tr key={row.size} className={`border-t border-[#1a4a32] ${i % 2 === 0 ? "bg-[#0d3525]/40" : ""}`}>
+                    <td className="px-4 py-3 text-left font-black text-[#D4AF37] font-[Montserrat] text-base">{row.size}</td>
+                    <td className="px-4 py-3 text-white font-bold">{row.comp}</td>
+                    <td className="px-4 py-3 text-white font-bold">{row.larg}</td>
+                    <td className="px-4 py-3 text-white font-bold">{row.alt}</td>
+                    <td className="px-4 py-3 text-white font-bold">{row.peso}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="text-xs text-[#8a9e92] mt-4 border border-[#1a4a32] rounded-lg px-4 py-3 bg-[#0d3525]/30">
+            ⚠️ <strong className="text-white">Atenção:</strong> Não trocamos por erro no tamanho. Meça bem antes de finalizar o pedido.
+          </p>
+        </div>
 
         {/* Reviews */}
         {reviews.length > 0 && (

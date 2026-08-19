@@ -55,16 +55,13 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-[#0B2F21]/95 backdrop-blur-md shadow-lg shadow-black/20" : "bg-transparent"}`}>
+      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-[#0B2F21]/95 backdrop-blur-md shadow-lg shadow-black/20" : "bg-[#0B2F21]/80 backdrop-blur-sm"}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-18">
             {/* Logo */}
             <Link to="/">
-              <div className="flex items-center gap-2 cursor-pointer">
-                <img src="/logo.png" alt="FTL WEAR" className="h-14 w-auto drop-shadow-[0_0_8px_rgba(212,175,55,0.4)]" />
-                <span className="hidden sm:block font-['Montserrat'] font-black text-lg tracking-widest text-white uppercase leading-tight">
-                  FTL<span className="text-[#D4AF37]"> WEAR</span>
-                </span>
+              <div className="flex items-center cursor-pointer">
+                <img src="/logo.png?v=3" alt="FTL WEAR" className="h-14 w-auto object-contain drop-shadow-[0_0_8px_rgba(212,175,55,0.4)]" />
               </div>
             </Link>
 

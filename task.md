@@ -1,48 +1,30 @@
-# FTL WEAR — Build Status
+# Checkout fix — auditoria completa
 
-## Issue: DATABASE_URL não carregando
+## Causa raiz confirmada (testado via curl direto na API MP, fora do nosso código)
+A conta/aplicação MP usada (test user 3480422544) está provisionada no modelo NOVO
+"Checkout Transparente via Orders API". A API legada `/v1/payments` (classes `Preference`
+usada para preferenceId + `Payment.create()`) está BLOQUEADA para essa conta e retorna
+sempre `401 Unauthorized use of live credentials` — testei PIX e cartão direto na API,
+sem passar pelo nosso backend, e ambos falham do mesmo jeito. GET /v1/payments/:id
+também retorna 404 (bloqueado).
 
-**Error**: `LibsqlError: URL_INVALID: The URL 'undefined'`
+A API NOVA `/v1/orders` (`Order` client do SDK) funciona perfeitamente:
+- Cartão (visa teste 4235 6477 2802 5682 APRO) → 201, status "processed"/"accredited"
+- PIX → 201, status "action_required"/"waiting_transfer" com qr_code + qr_code_base64 + ticket_url
+- GET /v1/orders/:id → funciona (usar para webhook)
+- Card "master" teste é ambíguo (existe como credit_card E prepaid_card) → causa erro
+  "invalid_transaction_amount". Usar "visa" ou os cartões de teste corretos por tipo.
 
-**Root Cause**: `process.env.DATABASE_URL` é undefined quando `db/index.ts` tenta usar.
-- `.env` existe em `/home/user/ftl-wear/.env`
-- Variável `DATABASE_URL` está ali
-- Mas processo Node/Bun não consegue ler
+## Plano de migração
+1. orders.ts: criar pedido local (sem chamar MP ainda — Orders API precisa do token do
+   cartão que só existe depois que o Brick roda no frontend). Remover Preference/preferenceId.
+2. checkout.tsx: Brick não precisa de preferenceId para Checkout Transparente — só amount.
+   Ir direto pro step "processing" assim que o pedido local for criado.
+3. payments.ts: trocar Payment.create() (legacy) por Order.create() (Orders API) com
+   o formData do Brick. Mapear payment_method.type conforme paymentMethod (pix→bank_transfer,
+   credit_card→credit_card). Salvar pixQrCode/pixCode se PIX.
+4. webhooks.ts: trocar Payment.get() por Order.get() usando external_reference.
+5. Corrigir bug de log "[object Object]" — serializar erro corretamente.
+6. Rebuild + restart + reteste ponta a ponta.
 
-**Attempted Solutions**:
-1. ✗ `bun src/server.ts` (sem env vars)
-2. ✗ `dotenv` + `loadSync()` (não funcionou)
-3. ✗ `bun --env-file=.env` (não funcionou)
-4. ✗ `export $(cat .env | xargs)` (não passou para child process)
-
-**Next Steps**:
-- [ ] Editar `src/api/database/index.ts` para ler do `.env` explicitamente
-- [ ] Ou criar um `run-api.sh` script que passa env vars corretamente
-- [ ] Ou usar o Bun `Bun.env` API se disponível
-
-## Files Status
-
-**Pages Written** ✓
-- `src/web/pages/index.tsx`
-- `src/web/pages/produtos.tsx`
-- `src/web/pages/produto.tsx`
-- `src/web/pages/carrinho.tsx`
-- `src/web/pages/checkout.tsx`
-- `src/web/pages/entrar.tsx`
-- `src/web/pages/conta.tsx`
-- `src/web/pages/admin/index.tsx`
-
-**Components Written** ✓
-- `src/web/app.tsx` (with routes)
-- `src/web/components/provider.tsx` (QueryClient)
-- `src/web/components/Navbar.tsx`
-- `src/web/components/Footer.tsx`
-- `src/web/components/ProductCard.tsx`
-- `src/web/components/WhatsAppButton.tsx`
-
-**API Written** ✓
-- All routes
-- All middleware
-- Auth with Better Auth
-
-**Blocking Issue**: Server won't start due to `.env` not being loaded
+## Status: EXECUTANDO

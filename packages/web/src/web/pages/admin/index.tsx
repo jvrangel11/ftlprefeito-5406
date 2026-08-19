@@ -127,6 +127,7 @@ export default function AdminDashboard() {
   const [editingCoupon, setEditingCoupon] = useState<Partial<Coupon> | null>(null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Array<{ id: number; name: string; slug: string }>>([]);
 
   useEffect(() => {
     authClient.getSession().then(s => {
@@ -175,7 +176,22 @@ export default function AdminDashboard() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Load categories once on mount
+  useEffect(() => {
+    apiFetch.get("/api/categories").then(r => r.ok ? r.json() : null).then((d: any) => {
+      if (d?.categories) setCategories(d.categories);
+    }).catch(() => {});
+  }, []);
+
   const updateOrderStatus = async (id: number, status: string) => {
+    if (status === "cancelled") {
+      if (!confirm("Isso vai APAGAR o pedido permanentemente. Confirmar?")) return;
+      setActionLoading(String(id));
+      const res = await apiFetch.delete(`/api/admin/orders/${id}`);
+      if (res.ok) setOrders(o => o.filter(x => x.id !== id));
+      setActionLoading(null);
+      return;
+    }
     setActionLoading(String(id));
     await apiFetch.put(`/api/admin/orders/${id}/status`, { status });
     setOrders(o => o.map(x => x.id === id ? { ...x, status } : x));
@@ -738,6 +754,31 @@ export default function AdminDashboard() {
                   />
                 </div>
               ))}
+              {/* Categoria */}
+              <div>
+                <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">Categoria</label>
+                <select
+                  value={editingProduct.categoryId ?? ""}
+                  onChange={e => setEditingProduct(p => ({ ...p, categoryId: e.target.value ? Number(e.target.value) : undefined }))}
+                  className="w-full bg-black border border-white/20 text-white px-3 py-2 rounded outline-none focus:border-[#D4AF37] text-sm"
+                >
+                  <option value="">Sem categoria</option>
+                  {categories.map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+              {/* Descrição */}
+              <div>
+                <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">Descrição</label>
+                <textarea
+                  rows={3}
+                  value={(editingProduct as any).description ?? ""}
+                  onChange={e => setEditingProduct(p => ({ ...p, description: e.target.value }))}
+                  className="w-full bg-black border border-white/20 text-white px-3 py-2 rounded outline-none focus:border-[#D4AF37] text-sm resize-none"
+                  placeholder="Descrição do produto..."
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { key: "price", label: "Preço (R$)" },

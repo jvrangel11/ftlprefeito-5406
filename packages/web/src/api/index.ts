@@ -9,6 +9,8 @@ import { couponRoute } from "./routes/coupon";
 import { userRoute } from "./routes/user";
 import { newsletterRoute } from "./routes/newsletter";
 import { uploadRoute } from "./routes/upload";
+import { webhooksRoute } from "./routes/webhooks";
+import { paymentsRoute } from "./routes/payments";
 import { db } from "./database";
 import * as schema from "./database/schema";
 import { eq } from "drizzle-orm";
@@ -19,6 +21,10 @@ const app = new Hono()
   .basePath("api")
   .use("*", authMiddleware)
   .get("/health", (c) => c.json({ status: "ok", brand: "FTL WEAR" }, 200))
+  .get("/categories", async (c) => {
+    const cats = await db.select().from(schema.categories).orderBy(schema.categories.id);
+    return c.json({ categories: cats }, 200);
+  })
   .route("/products", productsRoute)
   .route("/orders", ordersRoute)
   .route("/admin", adminRoute)
@@ -26,6 +32,8 @@ const app = new Hono()
   .route("/user", userRoute)
   .route("/newsletter", newsletterRoute)
   .route("/upload", uploadRoute)
+  .route("/webhooks", webhooksRoute)
+  .route("/payments", paymentsRoute)
   // Seed endpoint (dev only)
   .post("/seed", async (c) => {
     // Seed categories
@@ -34,6 +42,7 @@ const app = new Hono()
       { name: "Camisas Europeias", slug: "europeias", description: "Clubes Europeus" },
       { name: "Retrô", slug: "retro", description: "Camisas Retrô" },
       { name: "Streetwear", slug: "streetwear", description: "Moda Urbana" },
+      { name: "Times Brasileiros", slug: "brasileiros", description: "Clubes Brasileiros" },
     ];
     for (const cat of cats) {
       const existing = await db.select().from(schema.categories).where(eq(schema.categories.slug, cat.slug));

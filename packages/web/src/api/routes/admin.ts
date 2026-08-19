@@ -83,6 +83,10 @@ export const adminRoute = new Hono()
     const { id: _id, createdAt: _ca, soldCount: _sc, viewCount: _vc, ...rest } = body;
     void _id; void _ca; void _sc; void _vc;
     const updateData: any = { ...rest, updatedAt: new Date() };
+    // Always recalculate pixPrice from current price to keep 5% discount accurate
+    if (body.price !== undefined) {
+      updateData.pixPrice = Math.round(Number(body.price) * 0.95 * 100) / 100;
+    }
     if (body.images !== undefined) updateData.images = toJson(body.images);
     if (body.sizes !== undefined) {
       updateData.sizes = toJson(body.sizes);
@@ -132,6 +136,12 @@ export const adminRoute = new Hono()
     if (trackingCode) updateData.trackingCode = trackingCode;
     const [order] = await db.update(schema.orders).set(updateData).where(eq(schema.orders.id, id)).returning();
     return c.json({ order }, 200);
+  })
+  .delete("/orders/:id", async (c) => {
+    const id = parseInt(c.req.param("id"));
+    await db.delete(schema.orderItems).where(eq(schema.orderItems.orderId, id));
+    await db.delete(schema.orders).where(eq(schema.orders.id, id));
+    return c.json({ success: true }, 200);
   })
 
   // ── Customers ────────────────────────────────────────────────────────────

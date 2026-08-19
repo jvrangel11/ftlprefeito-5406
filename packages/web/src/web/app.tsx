@@ -13,6 +13,9 @@ import Checkout from "./pages/checkout";
 import Entrar from "./pages/entrar";
 import Conta from "./pages/conta";
 import Admin from "./pages/admin/index";
+import Trocas from "./pages/trocas";
+import Envio from "./pages/envio";
+import Sobre from "./pages/sobre";
 
 // Pages that don't show the global navbar/footer (full-screen layouts)
 const BARE_ROUTES = ["/entrar", "/admin", "/admin/"];
@@ -33,6 +36,9 @@ function Layout() {
         <Route path="/entrar" component={Entrar} />
         <Route path="/conta" component={Conta} />
         <Route path="/admin" component={Admin} />
+        <Route path="/trocas" component={Trocas} />
+        <Route path="/envio" component={Envio} />
+        <Route path="/sobre" component={Sobre} />
         <Route>
           {/* 404 */}
           <div className="min-h-screen flex items-center justify-center text-center text-white px-4">

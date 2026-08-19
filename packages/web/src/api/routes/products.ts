@@ -24,7 +24,17 @@ export const productsRoute = new Hono()
       like(schema.products.club, `%${search}%`),
       like(schema.products.nationalTeam, `%${search}%`)
     ));
-    if (category) conditions.push(eq(schema.products.categoryId, parseInt(category)));
+    if (category) {
+      // Support both numeric IDs and slugs
+      if (/^\d+$/.test(category)) {
+        conditions.push(eq(schema.products.categoryId, parseInt(category)));
+      } else {
+        // Look up category by slug
+        const [cat] = await db.select({ id: schema.categories.id }).from(schema.categories).where(eq(schema.categories.slug, category));
+        if (cat) conditions.push(eq(schema.products.categoryId, cat.id));
+        else conditions.push(eq(schema.products.id, -1)); // no match
+      }
+    }
     if (club) conditions.push(eq(schema.products.club, club));
     if (nationalTeam) conditions.push(eq(schema.products.nationalTeam, nationalTeam));
     if (type) conditions.push(eq(schema.products.type, type));

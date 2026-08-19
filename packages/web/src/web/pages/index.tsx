@@ -271,7 +271,7 @@ function BannerGrid() {
   return (
     <section className="py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card grande — Seleções */}
           <div className="md:col-span-2 relative rounded-3xl overflow-hidden h-80 group cursor-pointer">
             <img
@@ -287,7 +287,7 @@ function BannerGrid() {
               <h3 className="font-['Montserrat'] font-black text-3xl text-white mb-5">
                 Seleções
               </h3>
-              <Link to="/produtos?national=true">
+              <Link to="/produtos?category=nacionais">
                 <button className="inline-flex items-center gap-2 bg-[#D4AF37] text-black text-sm font-bold px-6 py-3 rounded-full hover:bg-[#c9a52e] transition-colors">
                   Explorar <ArrowRight size={14} />
                 </button>
@@ -295,9 +295,30 @@ function BannerGrid() {
             </div>
           </div>
 
+          {/* Times Brasileiros */}
+          <div className="relative rounded-3xl overflow-hidden h-64 group cursor-pointer">
+            <img
+              src="/cat-brasileiros.jpg"
+              alt="Times Brasileiros"
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B2F21]/90 to-[#0B2F21]/20" />
+            <div className="absolute inset-0 p-6 flex flex-col justify-end">
+              <p className="text-[#D4AF37] text-xs font-bold uppercase tracking-widest mb-1">Nova Coleção</p>
+              <h3 className="font-['Montserrat'] font-black text-2xl text-white">
+                Times Brasileiros
+              </h3>
+              <Link to="/produtos?category=brasileiros">
+                <span className="text-[#D4AF37] text-xs font-semibold flex items-center gap-1 mt-2">
+                  Ver coleção <ChevronRight size={12} />
+                </span>
+              </Link>
+            </div>
+          </div>
+
           {/* Cards pequenos */}
           <div className="flex flex-col gap-4">
-            <div className="relative rounded-3xl overflow-hidden flex-1 min-h-[148px] group cursor-pointer">
+            <div className="relative rounded-3xl overflow-hidden flex-1 min-h-[120px] group cursor-pointer">
               <img
                 src="/cat-europeus.jpg"
                 alt="Clubes Europeus"
@@ -308,7 +329,7 @@ function BannerGrid() {
                 <h3 className="font-['Montserrat'] font-black text-xl text-white">
                   Clubes Europeus
                 </h3>
-                <Link to="/produtos?type=fan">
+                <Link to="/produtos?category=europeias">
                   <span className="text-[#D4AF37] text-xs font-semibold flex items-center gap-1 mt-1">
                     Ver coleção <ChevronRight size={12} />
                   </span>
@@ -316,7 +337,7 @@ function BannerGrid() {
               </div>
             </div>
 
-            <div className="relative rounded-3xl overflow-hidden flex-1 min-h-[148px] group cursor-pointer">
+            <div className="relative rounded-3xl overflow-hidden flex-1 min-h-[120px] group cursor-pointer">
               <img
                 src="/cat-retro.jpg"
                 alt="Camisas Retrô"
@@ -327,7 +348,7 @@ function BannerGrid() {
                 <h3 className="font-['Montserrat'] font-black text-xl text-white">
                   Camisas Retrô
                 </h3>
-                <Link to="/produtos?type=retro">
+                <Link to="/produtos?category=retro">
                   <span className="text-[#D4AF37] text-xs font-semibold flex items-center gap-1 mt-1">
                     Ver coleção <ChevronRight size={12} />
                   </span>

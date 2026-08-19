@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
 	Object.assign(process.env, env);
 
 	return {
+		define: {
+			'import.meta.env.VITE_MP_PUBLIC_KEY': JSON.stringify(env.VITE_MP_PUBLIC_KEY),
+		},
 		plugins: [honoDevPlugin(), react(), runableAnalyticsPlugin(), tailwind()],
 		resolve: {
 			alias: {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, ArrowLeft } from "lucide-react";
 import { authClient } from "../lib/auth";
 
 export default function Entrar() {
@@ -50,10 +50,16 @@ export default function Entrar() {
 
   return (
     <div className="min-h-screen bg-black flex items-center justify-center px-4 pt-20 pb-16">
+      <button
+        onClick={() => navigate("/")}
+        className="fixed top-6 left-6 flex items-center gap-2 text-gray-400 hover:text-[#D4AF37] transition-colors text-sm font-medium"
+      >
+        <ArrowLeft size={18} />
+        Início
+      </button>
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-black font-['Montserrat'] tracking-widest text-[#D4AF37]">FTL WEAR</h1>
-          <p className="text-gray-500 text-sm mt-1">Football & Streetwear</p>
+          <img src="/logo.png?v=3" alt="FTL WEAR" className="h-24 w-auto object-contain mx-auto mb-2" />
         </div>
 
         <div className="flex mb-8 border-b border-white/10">

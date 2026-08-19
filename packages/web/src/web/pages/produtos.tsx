@@ -28,6 +28,7 @@ export default function ProdutosPage() {
   const params = new URLSearchParams(location.split("?")[1] ?? "");
 
   const [search, setSearch] = useState(params.get("search") ?? "");
+  const [category, setCategory] = useState(params.get("category") ?? "");
   const [type, setType] = useState(params.get("type") ?? "");
   const [club, setClub] = useState(params.get("club") ?? "");
   const [nationalTeam, setNationalTeam] = useState(params.get("nationalTeam") ?? "");
@@ -43,6 +44,7 @@ export default function ProdutosPage() {
 
   const queryParams: any = { sort, page: String(page), limit: "24" };
   if (search) queryParams.search = search;
+  if (category) queryParams.category = category;
   if (type) queryParams.type = type;
   if (club) queryParams.club = club;
   if (nationalTeam) queryParams.nationalTeam = nationalTeam;

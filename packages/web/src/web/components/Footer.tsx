@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand */}
           <div>
-            <img src="/logo.png" alt="FTL WEAR" className="h-16 w-auto mb-6" />
+            <img src="/logo.png?v=3" alt="FTL WEAR" className="h-16 w-auto object-contain mb-6" />
             <p className="text-[#8a9e92] text-sm leading-relaxed">
               A loja premium de camisas de futebol e streetwear. Qualidade de jogador, entregue na sua porta.
             </p>

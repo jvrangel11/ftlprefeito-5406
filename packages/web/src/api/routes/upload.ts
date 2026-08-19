@@ -1,18 +1,19 @@
 import { Hono } from "hono";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { authMiddleware, requireAdmin } from "../middleware/auth";
+import { writeFileSync, mkdirSync, existsSync } from "fs";
+import { join } from "path";
 
-const s3 = new S3Client({
-  endpoint: process.env.S3_ENDPOINT ?? "https://t3.storage.dev",
-  region: "auto",
-  credentials: {
-    accessKeyId: process.env.S3_ACCESS_KEY_ID ?? "",
-    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "",
-  },
-  forcePathStyle: true,
-});
+// CWD when running via PM2 from packages/web = packages/web
+const BASE = import.meta.dir
+  ? join(import.meta.dir, "../../..") // src/api/routes -> packages/web
+  : process.cwd();
 
-const BUCKET = process.env.S3_BUCKET ?? "";
+const PUBLIC_DIR  = join(BASE, "public/uploads");
+const DIST_DIR    = join(BASE, "dist/uploads");
+
+function ensureDir(dir: string) {
+  try { mkdirSync(dir, { recursive: true }); } catch {}
+}
 
 export const uploadRoute = new Hono()
   .use("*", authMiddleware)
@@ -31,22 +32,18 @@ export const uploadRoute = new Hono()
       if (!allowed.includes(ext)) return c.json({ message: "Formato inválido" }, 400);
       if (file.size > 5 * 1024 * 1024) return c.json({ message: "Arquivo muito grande (máx 5MB)" }, 400);
 
-      const key = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const buffer = await file.arrayBuffer();
+      const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const buffer = new Uint8Array(await file.arrayBuffer());
 
-      await s3.send(new PutObjectCommand({
-        Bucket: BUCKET,
-        Key: key,
-        Body: new Uint8Array(buffer),
-        ContentType: file.type || `image/${ext}`,
-        ACL: "public-read" as any,
-      }));
+      // Write to public/ (dev) and dist/ (prod) — whichever exist
+      ensureDir(PUBLIC_DIR);
+      writeFileSync(join(PUBLIC_DIR, filename), buffer);
+      if (existsSync(join(BASE, "dist"))) {
+        ensureDir(DIST_DIR);
+        writeFileSync(join(DIST_DIR, filename), buffer);
+      }
 
-      // Build public URL
-      const endpoint = (process.env.S3_ENDPOINT ?? "https://t3.storage.dev").replace(/\/$/, "");
-      const url = `${endpoint}/${BUCKET}/${key}`;
-
-      return c.json({ url }, 200);
+      return c.json({ url: `/uploads/${filename}` }, 200);
     } catch (e: any) {
       console.error("[upload] error:", e);
       return c.json({ message: e?.message ?? "Erro no upload" }, 500);
